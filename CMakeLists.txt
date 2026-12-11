@@ -73,11 +73,14 @@ if(BUILD_TESTS)
         tests/hashTableTest.cpp
         tests/threadPoolTest.cpp
         tests/invertedIndexTest.cpp
+        tests/tokenizerTest.cpp
         src/index/termHash.cpp
         src/index/postingList.cpp
         src/index/shard.cpp
         src/index/invertedIndex.cpp
         src/concurrency/threadPool.cpp
+        src/text/stemmer.cpp
+        src/text/tokenizer.cpp
     )
     target_link_libraries(unit_tests GTest::gtest_main Threads::Threads)
 
