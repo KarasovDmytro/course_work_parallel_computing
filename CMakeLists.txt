@@ -71,7 +71,9 @@ if(BUILD_TESTS)
     add_executable(unit_tests
         tests/termHashTest.cpp
         tests/hashTableTest.cpp
+        tests/threadPoolTest.cpp
         src/index/termHash.cpp
+        src/concurrency/threadPool.cpp
     )
     target_link_libraries(unit_tests GTest::gtest_main Threads::Threads)
 
@@ -84,5 +86,5 @@ if(BUILD_TESTS)
     endif()
 
     include(GoogleTest)
-    gtest_discover_tests(unit_tests)
+    gtest_discover_tests(unit_tests PROPERTIES TIMEOUT 60)
 endif()
