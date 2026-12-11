@@ -54,3 +54,49 @@ add_executable(index_bench
     src/indexing/indexBuilder.cpp
 )
 target_link_libraries(index_bench Threads::Threads)
+
+option(BUILD_TESTS "Build unit tests (downloads GoogleTest)" OFF)
+option(ENABLE_TSAN "Build unit tests with ThreadSanitizer" OFF)
+
+if(BUILD_TESTS)
+    include(FetchContent)
+    FetchContent_Declare(googletest
+        URL https://github.com/google/googletest/archive/refs/tags/v1.15.2.zip
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    FetchContent_MakeAvailable(googletest)
+
+    enable_testing()
+
+    add_executable(unit_tests
+        tests/termHashTest.cpp
+        tests/hashTableTest.cpp
+        tests/threadPoolTest.cpp
+        tests/invertedIndexTest.cpp
+        tests/tokenizerTest.cpp
+        tests/searchIntegrationTest.cpp
+        tests/stressTest.cpp
+        src/common/fileReader.cpp
+        src/index/termHash.cpp
+        src/index/postingList.cpp
+        src/index/shard.cpp
+        src/index/invertedIndex.cpp
+        src/concurrency/threadPool.cpp
+        src/text/stemmer.cpp
+        src/text/tokenizer.cpp
+        src/indexing/indexBuilder.cpp
+        src/search/searchService.cpp
+    )
+    target_link_libraries(unit_tests GTest::gtest_main Threads::Threads)
+
+    if(ENABLE_TSAN)
+        target_compile_options(unit_tests PRIVATE -fsanitize=thread -g -O1)
+        target_link_options(unit_tests PRIVATE -fsanitize=thread)
+        # TSan у GCC 13 падає на нових ядрах з великою рандомізацією адрес,
+        # тому ctest запускає тести через setarch -R (без ASLR для цього процесу).
+        set_property(TARGET unit_tests PROPERTY CROSSCOMPILING_EMULATOR setarch -R)
+    endif()
+
+    include(GoogleTest)
+    gtest_discover_tests(unit_tests PROPERTIES TIMEOUT 60)
+endif()
