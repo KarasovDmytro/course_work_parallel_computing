@@ -14,6 +14,7 @@
 - [Змінні середовища](#змінні-середовища)
 - [Структура репозиторію](#структура-репозиторію)
 - [Збірка без Docker](#збірка-без-docker)
+- [Тести](#тести)
 - [Бенчмарки](#бенчмарки)
 
 ## Що потрібно
@@ -477,6 +478,7 @@ src/                  сервер
 clients/cli/          CLI-клієнт
 clients/web/          сторінка Web UI
 bench/                index_bench: вимірювання побудови індексу
+tests/                тести GoogleTest
 docs/benchmarks/      скрипти бенчмарків, результати й графіки
 docs/diagrams/        UML-діаграми
 data/                 датасет за замовчуванням (порожній)
@@ -504,6 +506,46 @@ cmake --build build
 ```
 
 Без Ollama на `localhost:11434` сервер працює, лише розширення запиту повертає порожній список. Налагодження: `gdb ./build/search_server`.
+
+## Тести
+
+89 автоматизованих тестів на GoogleTest перевіряють ядро сервера без мережі й Ollama:
+
+| Файл | Що перевіряє |
+|---|---|
+| `termHashTest.cpp` | хеш FNV-1a: еталонні значення, байти UTF-8 |
+| `hashTableTest.cpp` | хеш-таблиця: колізії, лінійне зондування з переходом через кінець, ріст при заповненості 0,7 |
+| `threadPoolTest.cpp` | пул потоків: паралельне виконання, `waitIdle`, винятки в задачах, зупинка |
+| `invertedIndexTest.cpp` | шарди, стани `Empty`/`Building`/`Ready`, CAS, спільний замок на читання під час перебудови |
+| `tokenizerTest.cpp` | токенізація, позиції токенів, стемер Портера на прикладах з оригінальної статті |
+| `searchIntegrationTest.cpp` | побудова індексу й пошук на маленькому корпусі: TF-IDF, вага синонімів, однаковий індекс на 1 і на 8 потоках |
+| `stressTest.cpp` | пошуки під час перебудов, одночасні запити на побудову, пошук під навантаженням |
+
+**У Docker** (потрібен лише зібраний образ `docker compose build` та інтернет, щоб завантажити GoogleTest):
+
+```bash
+docker run --rm -v "$PWD":/repo -w /repo search-app-search-server sh -c 'cmake -S . -B /tmp/build -DBUILD_TESTS=ON && cmake --build /tmp/build --target unit_tests -j && ctest --test-dir /tmp/build --output-on-failure'
+```
+
+У контейнері тести працюють від root, тому тест нечитабельного файлу пропускається (`Skipped`).
+
+**Локально** (Linux; потрібні `build-essential cmake libcurl4-openssl-dev nlohmann-json3-dev`, сам Crow для тестів не потрібен):
+
+```bash
+cmake -S . -B build-tests -DBUILD_TESTS=ON
+cmake --build build-tests --target unit_tests -j
+ctest --test-dir build-tests --output-on-failure
+```
+
+`BUILD_TESTS` за замовчуванням вимкнено, тож звичайна збірка сервера й `docker compose up` GoogleTest не завантажують. Окремі тести можна запустити напряму з фільтром: `./build-tests/unit_tests --gtest_filter='ThreadPool.*'`.
+
+**З ThreadSanitizer.** Стрес-тести часто проходять навіть із помилкою синхронізації, бо гонка не встигає зіпсувати результат. ThreadSanitizer помічає сам факт одночасного незахищеного доступу до пам'яті, тому тести варто проганяти і в такій збірці:
+
+```bash
+cmake -S . -B build-tsan -DBUILD_TESTS=ON -DENABLE_TSAN=ON
+cmake --build build-tsan --target unit_tests -j
+ctest --test-dir build-tsan --output-on-failure
+```
 
 ## Бенчмарки
 
