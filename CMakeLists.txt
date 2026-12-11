@@ -75,6 +75,7 @@ if(BUILD_TESTS)
         tests/invertedIndexTest.cpp
         tests/tokenizerTest.cpp
         tests/searchIntegrationTest.cpp
+        tests/stressTest.cpp
         src/common/fileReader.cpp
         src/index/termHash.cpp
         src/index/postingList.cpp
