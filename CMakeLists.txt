@@ -74,6 +74,8 @@ if(BUILD_TESTS)
         tests/threadPoolTest.cpp
         tests/invertedIndexTest.cpp
         tests/tokenizerTest.cpp
+        tests/searchIntegrationTest.cpp
+        src/common/fileReader.cpp
         src/index/termHash.cpp
         src/index/postingList.cpp
         src/index/shard.cpp
@@ -81,6 +83,8 @@ if(BUILD_TESTS)
         src/concurrency/threadPool.cpp
         src/text/stemmer.cpp
         src/text/tokenizer.cpp
+        src/indexing/indexBuilder.cpp
+        src/search/searchService.cpp
     )
     target_link_libraries(unit_tests GTest::gtest_main Threads::Threads)
 
