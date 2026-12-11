@@ -70,6 +70,7 @@ if(BUILD_TESTS)
 
     add_executable(unit_tests
         tests/termHashTest.cpp
+        tests/hashTableTest.cpp
         src/index/termHash.cpp
     )
     target_link_libraries(unit_tests GTest::gtest_main Threads::Threads)
